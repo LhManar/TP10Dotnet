@@ -1,0 +1,101 @@
+@page "/dashboard"
+@rendermode InteractiveServer
+@using DashboardData.Services
+@using DashboardData.Models
+@using DashboardData.Components.UI
+@inject ISensorService SensorService
+@inject NavigationManager NavigationManager
+
+<PageTitle>Mon Dashboard Data</PageTitle>
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Tableau de Bord</h1>
+    <button class="btn btn-success shadow-sm" @onclick='() => NavigationManager.NavigateTo("/add-sensor")'>
+        <i class="bi bi-plus-circle"></i> Nouveau Capteur
+    </button>
+</div>
+
+@* --- SECTION 3 KPIs --- *@
+<div class="row mb-4">
+    <div class="col-md-4 mb-3">
+        <KpiCard Title="Total Sondes" 
+                 Value="@TotalSonde.ToString()" 
+                 BackgroundColorClass="bg-primary" 
+                 IconClass="bi-box-seam" />
+    </div>
+    <div class="col-md-4 mb-3">
+        <KpiCard Title="Moyenne Globale" 
+                 Value="@($"{Moyenne:F1} °C")" 
+                 BackgroundColorClass="bg-success" 
+                 IconClass="bi-bullseye" />
+    </div>
+    <div class="col-md-4 mb-3">
+        <KpiCard Title="Alerte Max" 
+                 Value="@($"{Max:F1} °C")" 
+                 BackgroundColorClass="bg-danger" 
+                 IconClass="bi-exclamation-triangle" />
+    </div> @* <-- LA BALISE FERMANTE ÉTAIT MANQUANTE ICI *@
+</div>
+
+@* --- RESTE DU CODE (FILTRES ET GRILLE) --- *@
+<div class="mb-3 d-flex justify-content-between align-items-center">
+    <div>
+        <button class="btn btn-outline-secondary me-2" @onclick="LoadAll">Toutes les sondes</button>
+        <button class="btn btn-outline-danger" @onclick="LoadCritical">Alertes (>30.0)</button>
+    </div>
+    
+    <button class="btn btn-outline-secondary" @onclick="() => ShowAsCards = !ShowAsCards">
+        <i class="bi bi-arrow-left-right"></i> Changer de Vue
+    </button>
+</div>
+
+@if (Sensors == null)
+{
+    <div class="text-center p-5"><div class="spinner-border text-primary"></div></div>
+}
+else
+{
+    @if (ShowAsCards)
+    {
+        <div class="row">
+            @foreach (var s in Sensors)
+            {
+                <div class="col-md-3 mb-4">
+                    @* Ajout du callback pour la suppression *@
+                    <SensorCard Sensor="s" OnDeleteRequest="DeleteSensor" />
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <SensorTable Sensors="Sensors" OnDeleteClicked="DeleteSensor" />
+    }
+}
+
+@code {
+    private int TotalSonde;
+    private double Moyenne;
+    private double Max;
+    private List<SensorData> Sensors = new();
+    private bool ShowAsCards = false;
+
+    protected override async Task OnInitializedAsync() => await RefreshData();
+
+    private async Task RefreshData()
+    {
+        await LoadAll();
+        TotalSonde = await SensorService.GetTotalCountAsync();
+        Moyenne = await SensorService.GetAverageValueAsync();
+        Max = await SensorService.GetMaxValueAsync();
+    }
+
+    private async Task LoadAll() => Sensors = await SensorService.GetSensorsAsync();
+    private async Task LoadCritical() => Sensors = await SensorService.GetCriticalSensorsAsync(30.0);
+
+    private async Task DeleteSensor(int id)
+    {
+        await SensorService.DeleteSensorAsync(id);
+        await RefreshData(); 
+    }
+}

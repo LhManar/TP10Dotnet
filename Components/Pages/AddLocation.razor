@@ -1,0 +1,42 @@
+@page "/add-location"
+@using DashboardData.Models
+@using DashboardData.Services
+@inject ISensorService SensorService
+@inject NavigationManager Navigation
+
+<PageTitle>Ajouter un Lieu</PageTitle>
+
+<div class="container mt-4">
+    <h3>Ajouter une nouvelle localisation</h3>
+
+    <EditForm Model="newLocation" OnValidSubmit="HandleSubmit" FormName="AddLocationForm">
+        <DataAnnotationsValidator />
+        
+        <div class="mb-3">
+            <label class="form-label">Nom du lieu (ex: Bureau 101) :</label>
+            <InputText @bind-Value="newLocation.Name" class="form-control" />
+            <ValidationMessage For="() => newLocation.Name" class="text-danger" />
+        </div>
+
+        <div class="mb-3">
+            <label class="form-label">Bâtiment :</label>
+            <InputText @bind-Value="newLocation.Building" class="form-control" />
+            <ValidationMessage For="() => newLocation.Building" class="text-danger" />
+        </div>
+
+        <button type="submit" class="btn btn-primary">Enregistrer le lieu</button>
+        <button type="button" class="btn btn-secondary" @onclick='() => Navigation.NavigateTo("/dashboard")'>Annuler</button>
+    </EditForm>
+</div>
+
+@code {
+    private Location newLocation = new();
+
+    private async Task HandleSubmit()
+    {
+        // On utilise directement le contexte ou on ajoute une méthode au service
+        // Ici, supposons que vous avez ajouté une méthode AddLocationAsync à votre ISensorService
+        await SensorService.AddLocationAsync(newLocation); 
+        Navigation.NavigateTo("/edit-sensor"); // Retour au formulaire de capteur
+    }
+}
