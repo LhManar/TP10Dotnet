@@ -15,4 +15,6 @@ public interface ISensorService
     Task UpdateSensorAsync(SensorData sensor);
     Task DeleteSensorAsync(int id);
     Task AddLocationAsync(Location location); // Ajouté pour le formulaire de lieux
+    Task<List<LocationStat>> GetAverageValueByLocationAsync();
+    Task<List<LocationCountStat>> GetSensorCountByLocationAsync();
 }

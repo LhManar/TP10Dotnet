@@ -3,7 +3,7 @@ using DashboardData.Services;
 using Microsoft.EntityFrameworkCore;
 using DashboardData.Data;
 using DashboardData.Models;
-
+using Radzen;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddRazorComponents()
@@ -11,7 +11,7 @@ builder.Services.AddRazorComponents()
 
 builder.Services.AddScoped<ISensorService, SensorService>();
 builder.Services.AddScoped<UserCounterService>();
-
+builder.Services.AddRadzenComponents();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection")));
 

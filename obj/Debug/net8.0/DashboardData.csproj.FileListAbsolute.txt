@@ -131,3 +131,5 @@ C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\refint\Dashb
 C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\DashboardData.pdb
 C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\DashboardData.genruntimeconfig.cache
 C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\ref\DashboardData.dll
+C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\DashboardData.sourcelink.json
+C:\Users\bechi\Desktop\DashboardData\DashboardData\bin\Debug\net8.0\Radzen.Blazor.dll

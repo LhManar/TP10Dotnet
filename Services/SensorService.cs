@@ -109,4 +109,28 @@ public class SensorService : ISensorService
             .OrderByDescending(s => s.Value)
             .ToListAsync();
     }
+    public async Task<List<LocationStat>> GetAverageValueByLocationAsync()
+    {
+         return await _context.Sensors
+            .Include(s => s.Location)
+            .GroupBy(s => s.Location.Name)
+            .Select(g => new LocationStat 
+            { 
+                LocationName = g.Key ?? "Inconnu", 
+                AverageValue = g.Average(s => s.Value) 
+            })
+            .ToListAsync();
+    }
+    public async Task<List<LocationCountStat>> GetSensorCountByLocationAsync()
+    {
+        return await _context.Sensors
+            .Include(s => s.Location) // On inclut la table Location pour avoir le nom
+            .GroupBy(s => s.Location!.Name) // On groupe par le nom du lieu
+            .Select(g => new LocationCountStat
+            {
+                LocationName = g.Key ?? "Inconnu", // La clé du groupe est le nom du lieu
+                Count = g.Count()                  // On compte le nombre d'éléments dans chaque groupe
+            })
+            .ToListAsync();
+    }
 }
