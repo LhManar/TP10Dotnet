@@ -15,43 +15,22 @@ public class SensorService : ISensorService
 
     // --- LECTURE ---
 
-    public async Task<List<SensorData>> GetSensorsAsync()
-    {
-        // On inclut 'Location' pour afficher le nom du lieu dans le Dashboard
-        return await _context.Sensors
-            .Include(s => s.Location)
-            .ToListAsync();
-    }
+    public async Task<List<SensorData>> GetSensorsAsync() => 
+        await _context.Sensors.Include(s => s.Location).ToListAsync();
 
-    public async Task<List<Location>> GetLocationsAsync()
-    {
-        return await _context.Locations.ToListAsync();
-    }
+    public async Task<List<Location>> GetLocationsAsync() => 
+        await _context.Locations.ToListAsync();
 
-    public async Task<SensorData?> GetSensorByIdAsync(int id)
-    {
-        return await _context.Sensors
-            .Include(s => s.Location)
-            .Include(s => s.Values) // Historique des valeurs
-            .FirstOrDefaultAsync(s => s.Id == id);
-    }
+    public async Task<SensorData?> GetSensorByIdAsync(int id) => 
+        await _context.Sensors.Include(s => s.Location).Include(s => s.Values).FirstOrDefaultAsync(s => s.Id == id);
 
     // --- ACTIONS ÉCRITURE ---
 
     public async Task AddSensorAsync(SensorData sensor)
     {
         sensor.LastUpdate = DateTime.Now;
-        
-        // Initialiser l'historique si nécessaire
-        if (sensor.Values == null) sensor.Values = new List<SensorValueHistory>();
-
-        // Ajouter la première valeur à l'historique
-        sensor.Values.Add(new SensorValueHistory 
-        { 
-            Value = sensor.Value, 
-            Timestamp = DateTime.Now 
-        });
-
+        sensor.Values ??= new List<SensorValueHistory>();
+        sensor.Values.Add(new SensorValueHistory { Value = sensor.Value, Timestamp = DateTime.Now });
         _context.Sensors.Add(sensor);
         await _context.SaveChangesAsync();
     }
@@ -59,17 +38,12 @@ public class SensorService : ISensorService
     public async Task UpdateSensorAsync(SensorData sensor)
     {
         sensor.LastUpdate = DateTime.Now;
-
-        // On ajoute la nouvelle valeur à l'historique lors d'une mise à jour
-        if (sensor.Values == null) sensor.Values = new List<SensorValueHistory>();
-        
         _context.SensorValueHistories.Add(new SensorValueHistory 
-        {
-            Value = sensor.Value,
-            Timestamp = DateTime.Now,
-            SensorDataId = sensor.Id
+        { 
+            Value = sensor.Value, 
+            Timestamp = DateTime.Now, 
+            SensorDataId = sensor.Id 
         });
-
         _context.Update(sensor);
         await _context.SaveChangesAsync();
     }
@@ -77,13 +51,14 @@ public class SensorService : ISensorService
     public async Task DeleteSensorAsync(int id)
     {
         var sensor = await _context.Sensors.FindAsync(id);
-        if (sensor != null)
-        {
-            _context.Sensors.Remove(sensor);
-            await _context.SaveChangesAsync();
+        if (sensor != null) 
+        { 
+            _context.Sensors.Remove(sensor); 
+            await _context.SaveChangesAsync(); 
         }
     }
 
+    // AJOUT : Implémentation de AddLocationAsync (Correction Erreur CS0535)
     public async Task AddLocationAsync(Location location)
     {
         _context.Locations.Add(location);
@@ -92,15 +67,15 @@ public class SensorService : ISensorService
 
     // --- STATISTIQUES ---
 
-    public async Task<int> GetTotalCountAsync() 
-        => await _context.Sensors.CountAsync();
+    public async Task<int> GetTotalCountAsync() => await _context.Sensors.CountAsync();
 
-    public async Task<double> GetAverageValueAsync() 
-        => await _context.Sensors.AnyAsync() ? await _context.Sensors.AverageAsync(s => s.Value) : 0;
+    public async Task<double> GetAverageValueAsync() => 
+        await _context.Sensors.AnyAsync() ? await _context.Sensors.AverageAsync(s => s.Value) : 0;
 
-    public async Task<double> GetMaxValueAsync() 
-        => await _context.Sensors.AnyAsync() ? await _context.Sensors.MaxAsync(s => s.Value) : 0;
+    public async Task<double> GetMaxValueAsync() => 
+        await _context.Sensors.AnyAsync() ? await _context.Sensors.MaxAsync(s => s.Value) : 0;
 
+    // AJOUT : Implémentation de GetCriticalSensorsAsync (Correction Erreur CS0535)
     public async Task<List<SensorData>> GetCriticalSensorsAsync(double threshold)
     {
         return await _context.Sensors
@@ -109,11 +84,11 @@ public class SensorService : ISensorService
             .OrderByDescending(s => s.Value)
             .ToListAsync();
     }
+
     public async Task<List<LocationStat>> GetAverageValueByLocationAsync()
     {
-         return await _context.Sensors
-            .Include(s => s.Location)
-            .GroupBy(s => s.Location.Name)
+        return await _context.Sensors
+            .GroupBy(s => s.Location != null ? s.Location.Name : "Inconnu")
             .Select(g => new LocationStat 
             { 
                 LocationName = g.Key ?? "Inconnu", 
@@ -121,16 +96,40 @@ public class SensorService : ISensorService
             })
             .ToListAsync();
     }
+
     public async Task<List<LocationCountStat>> GetSensorCountByLocationAsync()
     {
         return await _context.Sensors
-            .Include(s => s.Location) // On inclut la table Location pour avoir le nom
-            .GroupBy(s => s.Location!.Name) // On groupe par le nom du lieu
-            .Select(g => new LocationCountStat
-            {
-                LocationName = g.Key ?? "Inconnu", // La clé du groupe est le nom du lieu
-                Count = g.Count()                  // On compte le nombre d'éléments dans chaque groupe
+            .GroupBy(s => s.Location != null ? s.Location.Name : "Inconnu")
+            .Select(g => new LocationCountStat 
+            { 
+                LocationName = g.Key ?? "Inconnu", 
+                Count = g.Count() 
             })
             .ToListAsync();
+    }
+
+    // --- RECHERCHE ET FILTRES ---
+
+    public async Task<List<SensorData>> SearchSensorsAsync(string? location, string? text, bool criticalOnly)
+    {
+        var query = _context.Sensors.Include(s => s.Location).AsQueryable();
+
+        if (!string.IsNullOrEmpty(location))
+        {
+            query = query.Where(s => s.Location != null && s.Location.Name == location);
+        }
+
+        if (!string.IsNullOrEmpty(text))
+        {
+            query = query.Where(s => s.Name.Contains(text));
+        }
+
+        if (criticalOnly)
+        {
+            query = query.Where(s => s.Value > 30.0);
+        }
+
+        return await query.ToListAsync();
     }
 }

@@ -26,6 +26,7 @@ C:\Users\bechi\Desktop\DashboardData\DashboardData\bin\Debug\net8.0\Microsoft.Ex
 C:\Users\bechi\Desktop\DashboardData\DashboardData\bin\Debug\net8.0\Microsoft.Extensions.Logging.Abstractions.dll
 C:\Users\bechi\Desktop\DashboardData\DashboardData\bin\Debug\net8.0\Microsoft.Extensions.Options.dll
 C:\Users\bechi\Desktop\DashboardData\DashboardData\bin\Debug\net8.0\Mono.TextTemplating.dll
+C:\Users\bechi\Desktop\DashboardData\DashboardData\bin\Debug\net8.0\Radzen.Blazor.dll
 C:\Users\bechi\Desktop\DashboardData\DashboardData\bin\Debug\net8.0\SQLitePCLRaw.batteries_v2.dll
 C:\Users\bechi\Desktop\DashboardData\DashboardData\bin\Debug\net8.0\SQLitePCLRaw.core.dll
 C:\Users\bechi\Desktop\DashboardData\DashboardData\bin\Debug\net8.0\SQLitePCLRaw.provider.e_sqlite3.dll
@@ -113,6 +114,7 @@ C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\DashboardDat
 C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\DashboardData.AssemblyInfo.cs
 C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\DashboardData.csproj.CoreCompileInputs.cache
 C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\DashboardData.MvcApplicationPartsAssemblyInfo.cache
+C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\DashboardData.sourcelink.json
 C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\staticwebassets.build.json
 C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\staticwebassets.development.json
 C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\staticwebassets\msbuild.DashboardData.Microsoft.AspNetCore.StaticWebAssets.props
@@ -131,5 +133,3 @@ C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\refint\Dashb
 C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\DashboardData.pdb
 C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\DashboardData.genruntimeconfig.cache
 C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\ref\DashboardData.dll
-C:\Users\bechi\Desktop\DashboardData\DashboardData\obj\Debug\net8.0\DashboardData.sourcelink.json
-C:\Users\bechi\Desktop\DashboardData\DashboardData\bin\Debug\net8.0\Radzen.Blazor.dll

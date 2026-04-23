@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+
 namespace DashboardData.Models;
 
 public class SensorData
@@ -16,18 +17,21 @@ public class SensorData
     [Range(-50.0, 150.0, ErrorMessage = "La valeur doit être comprise entre -50.0 et 150.0")]
     public double Value { get; set; }
     
-    [Range(1, int.MaxValue, ErrorMessage = "Veuillez sélectionner un lieu valide.")]
     public int LocationId { get; set; }
     public Location? Location { get; set; }
 
     public ICollection<Tag> Tags { get; set; } = new List<Tag>();
-
-    // AJOUTEZ CETTE LIGNE POUR RÉPARER LE SENSORSERVICE
     public ICollection<SensorValueHistory> Values { get; set; } = new List<SensorValueHistory>();
- 
 }
-   public class LocationStat
+
+public class LocationStat
 {
-    public string LocationName { get; set; }
+    public string LocationName { get; set; } = string.Empty;
     public double AverageValue { get; set; }
+}
+
+public class LocationCountStat
+{
+    public string LocationName { get; set; } = string.Empty;
+    public int Count { get; set; }
 }

@@ -10,206 +10,308 @@
 
 <PageTitle>Mon Dashboard Data</PageTitle>
 
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h1>Tableau de Bord</h1>
-    <button class="btn btn-success shadow-sm" @onclick='() => NavigationManager.NavigateTo("/add-sensor")'>
-        <i class="bi bi-plus-circle"></i> Nouveau Capteur
-    </button>
-</div>
+<div class="container-fluid p-4">
 
-@* --- SECTION 3 KPIs --- *@
-<div class="row mb-4">
-    <div class="col-md-4 mb-3">
-        <KpiCard Title="Total Sondes" 
-                 Value="@TotalSonde.ToString()" 
-                 BackgroundColorClass="bg-primary" 
-                 IconClass="bi-box-seam" />
+    @* --- EN-TÊTE --- *@
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1 class="fw-bold">Tableau de Bord</h1>
+        <button class="btn btn-success shadow-sm" @onclick='() => NavigationManager.NavigateTo("/add-sensor")'>
+            <i class="bi bi-plus-circle"></i> Nouveau Capteur
+        </button>
     </div>
-    <div class="col-md-4 mb-3">
-        <KpiCard Title="Moyenne Globale" 
-                 Value="@($"{Moyenne:F1} °C")" 
-                 BackgroundColorClass="bg-success" 
-                 IconClass="bi-bullseye" />
-    </div>
-    <div class="col-md-4 mb-3">
-        <KpiCard Title="Alerte Max" 
-                 Value="@($"{Max:F1} °C")" 
-                 BackgroundColorClass="bg-danger" 
-                 IconClass="bi-exclamation-triangle" />
-    </div>
-</div>
 
-@* --- FILTRES ET VUE --- *@
-<div class="mb-3 d-flex justify-content-between align-items-center">
-    <div>
-        <button class="btn btn-outline-secondary me-2" @onclick="LoadAll">Toutes les sondes</button>
-        <button class="btn btn-outline-danger" @onclick="LoadCritical">Alertes (>30.0)</button>
-        @if (SelectedLocationFilter != null)
-        {
-            <span class="badge bg-info text-dark ms-2">
-                Filtré par : @SelectedLocationFilter 
-                <i class="bi bi-x-lg ms-1" style="cursor:pointer" @onclick="() => SelectedLocationFilter = null"></i>
-            </span>
-        }
+    @* --- SECTION KPIs --- *@
+    <div class="row mb-4">
+        <div class="col-md-4 mb-3">
+            <KpiCard Title="Total Sondes" 
+                     Value="@TotalSonde.ToString()" 
+                     BackgroundColorClass="bg-primary" 
+                     IconClass="bi-box-seam" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <KpiCard Title="Moyenne Globale" 
+                     Value="@($"{Moyenne:F1} °C")" 
+                     BackgroundColorClass="bg-success" 
+                     IconClass="bi-bullseye" />
+        </div>
+        <div class="col-md-4 mb-3">
+            <KpiCard Title="Alerte Max" 
+                     Value="@($"{Max:F1} °C")" 
+                     BackgroundColorClass="bg-danger" 
+                     IconClass="bi-exclamation-triangle" />
+        </div>
     </div>
-    
-    <button class="btn btn-outline-secondary" @onclick="() => ShowAsCards = !ShowAsCards">
-        <i class="bi bi-arrow-left-right"></i> @(ShowAsCards ? "Vue Liste" : "Vue Cartes")
-    </button>
-</div>
 
-@if (Sensors == null)
-{
-    <div class="text-center p-5"><div class="spinner-border text-primary"></div></div>
-}
-else
-{
-    <div class="row">
-        @* Colonne de Gauche : Liste ou Cartes + Graphique Colonnes *@
-        <div class="col-md-8">
-            @if (ShowAsCards)
+    @* --- BARRE DE FILTRES ET RECHERCHE --- *@
+    <div class="card shadow-sm mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text bg-white">
+                            <i class="bi bi-search"></i>
+                        </span>
+                        <input type="text" 
+                               @bind="SearchText" 
+                               @bind:event="oninput" 
+                               class="form-control border-end-0" 
+                               placeholder="Rechercher un capteur..." />
+                        <div class="input-group-text bg-white border-start-0">
+                            <input class="form-check-input mt-0 me-2" 
+                                   type="checkbox" 
+                                   @bind="ShowCriticalOnly" 
+                                   id="critCheck">
+                            <label class="form-check-label small fw-bold text-danger" for="critCheck">
+                                Alertes (&gt;30°C)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 text-end">
+                    <button class="btn btn-outline-secondary me-2" @onclick="LoadAll">
+                        <i class="bi bi-arrow-counterclockwise"></i> Réinitialiser
+                    </button>
+                    <button class="btn btn-outline-primary" @onclick="() => ShowAsCards = !ShowAsCards">
+                        <i class="bi @(ShowAsCards ? "bi-list-ul" : "bi-grid")"></i>
+                        @(ShowAsCards ? "Vue Liste" : "Vue Cartes")
+                    </button>
+                </div>
+            </div>
+
+            @if (!string.IsNullOrEmpty(SelectedLocationFilter))
             {
-                <div class="row">
-                    @foreach (var s in FilteredSensors)
+                <div class="mt-2">
+                    <span class="badge bg-info text-dark">
+                        Lieu : @SelectedLocationFilter
+                        <i class="bi bi-x-circle ms-2" 
+                           style="cursor:pointer" 
+                           @onclick="ClearLocationFilter"></i>
+                    </span>
+                </div>
+            }
+        </div>
+    </div>
+
+    @* --- CONTENU PRINCIPAL --- *@
+    @if (FilteredSensors == null)
+    {
+        <div class="text-center p-5">
+            <div class="spinner-border text-primary"></div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+
+            @* --- PARTIE GAUCHE : TABLEAU OU CARTES --- *@
+            <div class="col-lg-8">
+
+                @if (ShowAsCards)
+                {
+                    @if (!FilteredSensors.Any())
                     {
-                        <div class="col-md-6 mb-4">
-                            <SensorCard Sensor="s" OnDeleteRequest="DeleteSensor" />
+                        <div class="alert alert-info">Aucun capteur trouvé.</div>
+                    }
+                    else
+                    {
+                        <div class="row">
+                            @foreach (var s in FilteredSensors)
+                            {
+                                <div class="col-md-6 mb-4">
+                                    <SensorCard Sensor="s" OnDeleteRequest="DeleteSensor" />
+                                </div>
+                            }
                         </div>
                     }
-                </div>
-            }
-            else
-            {
+                }
+                else
+                {
+                    <div class="card shadow-sm mb-4">
+                        @* ✅ EXERCICE 2 : OnSortRequested branché sur SortByValue *@
+                        <SensorTable Sensors="FilteredSensors"
+                                     OnDeleteClicked="DeleteSensor"
+                                     OnSortRequested="SortByValue" />
+                    </div>
+                }
+
+                @* --- Graphique des moyennes par zone --- *@
                 <div class="card shadow-sm mb-4">
-                    <SensorTable Sensors="FilteredSensors" OnDeleteClicked="DeleteSensor" />
+                    <div class="card-header bg-white fw-bold">
+                        <i class="bi bi-bar-chart-fill me-2 text-primary"></i>Moyennes par zone
+                    </div>
+                    <div class="card-body">
+                        <RadzenChart SeriesClick="@OnChartClick">
+                            <RadzenColumnSeries Data="@LocationStats" 
+                                               CategoryProperty="LocationName" 
+                                               ValueProperty="AverageValue" 
+                                               Title="Température Moyenne" 
+                                               Fill="#0d6efd" />
+                            <RadzenValueAxis Formatter="@(v => $"{v:F1}°C")" />
+                        </RadzenChart>
+                    </div>
                 </div>
-            }
+            </div>
 
-            @* Graphique des Moyennes (Interaction avec le filtre) *@
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0"><i class="bi bi-bar-chart-line text-primary"></i> Températures Moyennes par Lieu</h5>
+            @* --- PARTIE DROITE : GAUGE ET DONUT --- *@
+            <div class="col-lg-4">
+
+                <div class="card shadow-sm mb-4 text-center">
+                    <div class="card-header bg-white fw-bold">
+                        <i class="bi bi-speedometer2 me-2 text-danger"></i>Température Maximale
+                    </div>
+                    <div class="card-body">
+                        <RadzenRadialGauge Style="width: 100%; height: 200px;">
+                            <RadzenRadialGaugeScale StartAngle="-150" EndAngle="150" Min="0" Max="100">
+                                <RadzenRadialGaugeScalePointer Value="@Max" ShowValue="true" />
+                                <RadzenRadialGaugeScaleRange From="0"  To="40"  Fill="green" />
+                                <RadzenRadialGaugeScaleRange From="40" To="70"  Fill="orange" />
+                                <RadzenRadialGaugeScaleRange From="70" To="100" Fill="red" />
+                            </RadzenRadialGaugeScale>
+                        </RadzenRadialGauge>
+                    </div>
                 </div>
-                <div class="card-body">
-                    <RadzenChart SeriesClick="@OnChartClick">
-                        <RadzenColumnSeries Data="@LocationStats" 
-                                            CategoryProperty="LocationName" 
-                                            ValueProperty="AverageValue" 
-                                            Title="Moyenne (°C)" 
-                                            Fill="#0d6efd" />
-                        <RadzenValueAxis Formatter="@(v => $"{Convert.ToDouble(v):F1}°C")" />
-                        <RadzenLegend Visible="false" />
-                    </RadzenChart>
+
+                <div class="card shadow-sm">
+                    <div class="card-header bg-white fw-bold">
+                        <i class="bi bi-pie-chart-fill me-2 text-success"></i>Répartition par Lieu
+                    </div>
+                    <div class="card-body">
+                        <RadzenChart Style="height: 250px;">
+                            <RadzenDonutSeries Data="@LocationCounts" 
+                                              CategoryProperty="LocationName" 
+                                              ValueProperty="Count" 
+                                              TItem="LocationCountStat">
+                                <TitleTemplate>
+                                    <div class="text-center">
+                                        <span class="d-block small">Total</span>
+                                        <strong style="font-size: 1.5rem">@TotalSonde</strong>
+                                    </div>
+                                </TitleTemplate>
+                            </RadzenDonutSeries>
+                        </RadzenChart>
+                    </div>
                 </div>
+
             </div>
         </div>
-
-        @* Colonne de Droite : Jauge et Donut (Répartition) *@
-        <div class="col-md-4">
-            
-            @* JAUGE RADIALE - TEMP MAX *@
-            <div class="card shadow-sm mb-4">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0"><i class="bi bi-speedometer2 text-danger"></i> Valeur Max Actuelle</h5>
-                </div>
-                <div class="card-body text-center">
-                    <RadzenRadialGauge Style="width: 100%; height: 220px;">
-                        <RadzenRadialGaugeScale StartAngle="-150" EndAngle="150" Step="20" Min="0" Max="100">
-                            <RadzenRadialGaugeScalePointer Value="@Max" Length="0.6" ShowValue="true" />
-                            <RadzenRadialGaugeScaleRange From="0" To="40" Fill="green" />
-                            <RadzenRadialGaugeScaleRange From="40" To="70" Fill="orange" />
-                            <RadzenRadialGaugeScaleRange From="70" To="100" Fill="red" />
-                        </RadzenRadialGaugeScale>
-                    </RadzenRadialGauge>
-                </div>
-            </div>
-
-            @* DONUT CHART - REPARTITION (EXERCICE 2) *@
-            <div class="card shadow-sm">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0"><i class="bi bi-pie-chart-fill text-info"></i> Répartition des Sondes</h5>
-                </div>
-                <div class="card-body">
-                    <RadzenChart Style="height: 280px;">
-                        <RadzenDonutSeries Data="@LocationCounts" 
-                                           CategoryProperty="LocationName" 
-                                           ValueProperty="Count" 
-                                           TItem="LocationCountStat">
-                            <ChildContent>
-                                <RadzenSeriesDataLabels Visible="true" />
-                            </ChildContent>
-                            <TitleTemplate>
-                                <div class="rz-donut-content">
-                                    <div>Total</div>
-                                    <div style="font-size: 1.5rem; font-weight: bold;">@TotalSonde</div>
-                                </div>
-                            </TitleTemplate>
-                        </RadzenDonutSeries>
-                    </RadzenChart>
-                </div>
-            </div>
-
-        </div>
-    </div>
-}
+    }
+</div>
 
 @code {
-    private int TotalSonde;
+
+    // --- DONNÉES ---
+    private List<SensorData> FilteredSensors = new();
+    private List<LocationStat>      LocationStats  = new();
+    private List<LocationCountStat> LocationCounts = new();
+
+    // --- KPIs ---
+    private int    TotalSonde;
     private double Moyenne;
     private double Max;
-    private List<SensorData> Sensors = new();
-    private List<LocationStat> LocationStats = new();
-    private List<LocationCountStat> LocationCounts = new();
-    private bool ShowAsCards = false;
-    private string? SelectedLocationFilter = null;
 
-    protected override async Task OnInitializedAsync()
+    // --- VUE ---
+    private bool ShowAsCards = false;
+
+    // --- TRI (Exercice 2) ---
+    private bool isAscending = true;
+
+    // --- FILTRES ---
+    private string? SelectedLocationFilter = null;
+    private string  _searchText      = "";
+    private bool    _showCriticalOnly = false;
+
+    private string SearchText
     {
-        await RefreshData();
+        get => _searchText;
+        set { _searchText = value; _ = ExecuteSearch(); }
     }
 
-    private async Task RefreshData()
+    private bool ShowCriticalOnly
     {
-        // Récupération de toutes les données via le service
-        Sensors = await SensorService.GetSensorsAsync();
-        LocationStats = await SensorService.GetAverageValueByLocationAsync();
+        get => _showCriticalOnly;
+        set { _showCriticalOnly = value; _ = ExecuteSearch(); }
+    }
+
+    // =========================================
+    // INITIALISATION
+    // =========================================
+    protected override async Task OnInitializedAsync()
+    {
+        await RefreshGlobalStats();
+        await ExecuteSearch();
+    }
+
+    private async Task RefreshGlobalStats()
+    {
+        LocationStats  = await SensorService.GetAverageValueByLocationAsync();
         LocationCounts = await SensorService.GetSensorCountByLocationAsync();
-        
-        TotalSonde = await SensorService.GetTotalCountAsync();
-        Moyenne = await SensorService.GetAverageValueAsync();
-        Max = await SensorService.GetMaxValueAsync();
-        
+        TotalSonde     = await SensorService.GetTotalCountAsync();
+        Moyenne        = await SensorService.GetAverageValueAsync();
+        Max            = await SensorService.GetMaxValueAsync();
+    }
+
+    private async Task ExecuteSearch()
+    {
+        FilteredSensors = await SensorService.SearchSensorsAsync(
+            SelectedLocationFilter, _searchText, _showCriticalOnly);
+        isAscending = true; // reset du tri à chaque nouvelle recherche
         StateHasChanged();
     }
 
-    private async Task LoadAll() 
+    // =========================================
+    // EXERCICE 2 : TRI DYNAMIQUE
+    // =========================================
+    private void SortByValue()
+    {
+        FilteredSensors = isAscending
+            ? FilteredSensors.OrderBy(s => s.Value).ToList()
+            : FilteredSensors.OrderByDescending(s => s.Value).ToList();
+
+        isAscending = !isAscending;
+        StateHasChanged();
+    }
+
+    // =========================================
+    // FILTRES
+    // =========================================
+    private async Task LoadAll()
     {
         SelectedLocationFilter = null;
-        await RefreshData();
+        _searchText            = "";
+        _showCriticalOnly      = false;
+        await ExecuteSearch();
     }
 
-    private async Task LoadCritical() 
+    private async Task ClearLocationFilter()
     {
-        Sensors = await SensorService.GetCriticalSensorsAsync(30.0);
+        SelectedLocationFilter = null;
+        await ExecuteSearch();
     }
 
+    // =========================================
+    // SUPPRESSION
+    // =========================================
     private async Task DeleteSensor(int id)
     {
         await SensorService.DeleteSensorAsync(id);
-        await RefreshData(); 
+        await RefreshGlobalStats();
+        await ExecuteSearch();
     }
 
-    private void OnChartClick(SeriesClickEventArgs args)
+    // =========================================
+    // CLIC SUR GRAPHIQUE → FILTRE PAR LIEU
+    // =========================================
+    private async Task OnChartClick(SeriesClickEventArgs args)
     {
         var clickedLocation = args.Category?.ToString();
         if (clickedLocation != null)
         {
-            SelectedLocationFilter = (SelectedLocationFilter == clickedLocation) ? null : clickedLocation;
+            SelectedLocationFilter = (SelectedLocationFilter == clickedLocation)
+                ? null
+                : clickedLocation;
+            await ExecuteSearch();
         }
     }
-
-    // Filtre dynamique pour la liste et les cartes
-    private List<SensorData> FilteredSensors => SelectedLocationFilter == null 
-        ? Sensors 
-        : Sensors.Where(s => s.Location?.Name == SelectedLocationFilter).ToList();
 }
